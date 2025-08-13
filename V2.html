@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Money Planner — CAD (Zen v3)</title>
+<style>
+  :root{
+    --bg:#f6f8ff; --ink:#1f2a44; --muted:#6b7a99; --card:#ffffff; --line:#e8ecf8;
+    --blue:#5562ff; --violet:#8a5cf6; --orange:#ff7a30; --teal:#10b981; --amber:#f59e0b; --rose:#ef4444;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:500 14px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+  header{padding:28px 20px;background:linear-gradient(135deg,#4c6fff,#8a5cf6 55%,#ffa14d);color:#fff;border-bottom:1px solid rgba(255,255,255,.25)}
+  header h1{margin:0 0 4px;font-size:22px}
+  header p{margin:0;opacity:.95}
+  main{max-width:1280px;margin:0 auto;padding:20px}
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 24px rgba(34,51,84,.08);padding:16px}
+  .title{margin:0 0 8px;font-size:18px;font-weight:800}
+  .meta{color:var(--muted);font-size:12px;margin:2px 0 10px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+  select,input[type="number"],button{background:#f4f6ff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink)}
+  input[type="number"]{width:120px;text-align:right}
+  select:focus,input[type="number"]:focus{outline:2px solid rgba(85,98,255,.25)}
+  button{cursor:pointer;font-weight:700}
+  .primary{background:linear-gradient(90deg,var(--blue),var(--violet));color:#fff;border:none}
+  .ghost{background:#ffffff}
+  .ghost.active{background:linear-gradient(90deg, var(--blue), var(--violet)); color:#fff; border-color:transparent}
+  table{width:100%;border-collapse:separate;border-spacing:0;margin-top:6px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  thead th{background:linear-gradient(90deg,rgba(85,98,255,.12),rgba(138,92,246,.12));padding:10px;font-weight:800;text-align:center}
+  tbody td,tfoot td{border-top:1px solid var(--line);padding:8px;text-align:center}
+  td.term{text-align:left;font-weight:700}
+  input.cell{width:100%;border:none;background:transparent;text-align:right}
+  .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .stat{background:#f7f8ff;border:1px solid var(--line);border-radius:14px;padding:10px}
+  .label{font-size:11px;color:var(--muted)}
+  .value{font-size:18px;font-weight:800}
+  .ok{color:var(--teal)}.warn{color:var(--amber)}.bad{color:var(--rose)}
+  .split{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+  .row{display:flex;gap:8px;align-items:center}
+  .help{background:linear-gradient(135deg,#eef2ff,#fff);border:1px dashed var(--line);border-radius:14px;padding:12px}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(85,98,255,.12);color:#384cff;font-weight:700;font-size:11px}
+  .mini{font-size:12px;color:var(--muted)}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);cursor:pointer;user-select:none}
+  .danger{background:#fff2f2;border-color:#ffd9d9;color:#c42020}
+  details summary{cursor:pointer;font-weight:800}
+  .mt{margin-top:12px}
+  @media print{
+    header, .toolbar, #runTests { display:none !important; }
+    body{background:#fff}
+    .card{box-shadow:none;border:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Money Planner — CAD</h1>
+  <p>Budgeting with receivables • monthly view • realistic investing</p>
+</header>
+
+<main>
+  <section class="card" style="grid-column:1/-1">
+    <h2 class="title">Start Here</h2>
+    <div class="help">
+      <div class="row"><span class="badge">1</span><div><b>Term Data</b>: Costs for Fall 2023 → Winter 2027 are pre‑filled. Edit any cell (two decimals). Use <b>🗑 Delete</b> to remove a term.</div></div>
+      <div class="row"><span class="badge">2</span><div><b>Money to be received</b>: Uses the RBC / Wise schedules with <b>real dates</b> and <b>amounts</b>. Monthly View sums multiple items in the same month (e.g., 2026‑Nov).</div></div>
+      <div class="row"><span class="badge">3</span><div><b>Monthly View</b>: Income default <b>1,649</b>. Living shows the <b>maximum leftover</b> after tuition (avg/mo), your <b>Monthly Investment</b> (default 300), and receivables.</div></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card split" style="grid-column:span 12">
+      <div>
+        <h2 class="title">Term Data</h2>
+        <p class="meta">Labels: Tuition • General • Audit • Residence • Meal. Everything in CAD, two decimals.</p>
+        <div class="toolbar">
+          <label class="pill">Show <select id="termSelector"><option value="all">All Terms</option></select></label>
+          <button id="resetData" class="ghost">Reset</button>
+          <button id="restoreDefaults" class="ghost">Restore Data</button>
+          <label class="pill">Import JSON <input id="importJSON" type="file" accept="application/json"></label>
+          <label class="pill">Import CSV <input id="importCSV" type="file" accept=".csv,text/csv"></label>
+          <button id="downloadJSON" class="ghost">Export JSON</button>
+          <button id="downloadCSV" class="ghost">Export CSV</button>
+          <button id="downloadDOC" class="ghost">Export Word</button>
+          <button id="printPDF" class="primary">Print / PDF</button>
+        </div>
+        <table id="financeTable">
+          <thead><tr><th>Term</th><th>Tuition</th><th>General</th><th>Audit</th><th>Residence</th><th>Meal</th><th>Total</th><th>🗑</th></tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><td colspan="7" style="text-align:right">Grand Total</td><td id="grandTotal">0.00</td></tr></tfoot>
+        </table>
+      </div>
+      <div>
+        <h2 class="title">Term Breakdown</h2>
+        <div class="toolbar"><label class="pill">Term <select id="pieTerm"><option value="ALL">All Terms</option></select></label></div>
+        <canvas id="pieCanvas" height="220"></canvas>
+        <p class="mini" id="pieMeta"></p>
+      </div>
+    </section>
+
+    <!-- What-If / Budget knobs -->
+    <section class="card" style="grid-column:span 12">
+      <h2 class="title">What‑If</h2>
+      <div class="kpi">
+        <div class="stat"><div class="label">Monthly Income / Allowance</div><div class="value" id="kpiIncome">$0.00</div></div>
+        <div class="stat"><div class="label">Max Living (avg/mo)</div><div class="value" id="kpiLiving">$0.00</div></div>
+        <div class="stat"><div class="label">Locked Tuition (avg/mo)</div><div class="value" id="kpiLocked">$0.00</div></div>
+        <div class="stat"><div class="label">Monthly Investment</div><div class="value" id="kpiSurplus">$0.00</div></div>
+      </div>
+      <div class="toolbar" style="margin-top:8px">
+        <label class="pill">Income <input type="number" id="monthlyIncome" value="1649.00" step="0.01" min="0"></label>
+        <label class="pill">Monthly Investment <input type="number" id="monthlyInvest" value="300.00" step="0.01" min="0"></label>
+        <label class="pill">Include Terms <select id="includePreset"><option value="all" selected>All</option><option value="current">Current Year</option><option value="custom">Custom (select below)</option></select></label>
+      </div>
+      <div class="toolbar mini" style="gap:6px">
+        <span class="chip" id="chkAll">Select All</span>
+        <span class="chip" id="chkNone">None</span>
+        <span class="chip" id="chkFall">Fall</span>
+        <span class="chip" id="chkWinter">Winter</span>
+        <span class="chip" id="chkSpring">Spring</span>
+        <span class="chip" id="chkSummer">Summer</span>
+      </div>
+      <div id="termChecklist" class="toolbar" style="flex-wrap:wrap"></div>
+
+      <div class="toolbar mini">Scenarios: 
+        <button class="ghost" id="scWorst">Worst</button>
+        <button class="ghost active" id="scReal">Realistic</button>
+        <button class="ghost" id="scBest">Best</button>
+      </div>
+      <p id="scenarioNote" class="meta">Applied scenario: <b>Realistic</b>.</p>
+      <p class="meta" id="livingAdvice"></p>
+
+      <details class="mt">
+        <summary>How the numbers are determined (plain‑English)</summary>
+        <div class="help mt">
+          <p><b>“What‑If %” for returns (the scenarios you see on the chart)</b></p>
+          <ul>
+            <li>You pick an <b>Instrument</b> with a nominal annual return (e.g., Balanced = 6%).</li>
+            <li>You set <b>Inflation (est. %)</b> and a <b>Return Buffer (±%)</b>.</li>
+            <li>We convert to <b>real</b> returns: Worst = (Instrument − Buffer) − Inflation; Realistic = Instrument − Inflation; Best = (Instrument + Buffer) − Inflation.</li>
+            <li>We compound annually using <b>current savings</b> + your <b>Monthly Investment</b>.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <!-- Receivables (was Installments) -->
+    <section class="card" style="grid-column:span 6">
+      <h2 class="title">Money to be received</h2>
+      <div class="toolbar">
+        <label class="pill">Filter year <select id="recvYear"></select></label>
+        <button id="recvAll" class="ghost">All Years</button>
+      </div>
+      <table id="recvTable"><thead><tr><th>Date</th><th>Label</th><th>Amount (CAD)</th></tr></thead><tbody></tbody></table>
+      <p class="mini">These rows are the single source of truth for monthly sums shown in Monthly View.</p>
+    </section>
+
+    <!-- Monthly View -->
+    <section class="card" style="grid-column:span 6">
+      <h2 class="title">Monthly View</h2>
+      <div class="toolbar"><label class="pill">Year <select id="monthYear"></select></label></div>
+      <table id="monthlyTable"><thead><tr><th>Month</th><th>Income</th><th>Living (max)</th><th>Money to be received</th><th>Surplus</th></tr></thead><tbody></tbody></table>
+      <p class="mini">Living (max) = max(0, Income − MonthlyInvestment − LockedTuition(avg/mo) + Receivables(month)). Surplus is 0 unless there’s a deficit.</p>
+    </section>
+
+    <!-- Add Term (manual) + Invest -->
+    <section class="card" style="grid-column:span 12">
+      <h2 class="title">Add Term</h2>
+      <div class="toolbar">
+        <label class="pill">Season <select id="addSeason"><option value="Fall">Fall</option><option value="Winter">Winter</option><option value="Spring">Spring</option><option value="Summer">Summer</option></select></label>
+        <label class="pill">Year <input type="number" id="addYear" value="2027" step="1" min="2023"></label>
+        <label class="pill">Tuition <input type="number" id="addTuition" value="0.00" step="0.01"></label>
+        <label class="pill">General <input type="number" id="addGeneral" value="0.00" step="0.01"></label>
+        <label class="pill">Audit <input type="number" id="addAudit" value="0.00" step="0.01"></label>
+        <label class="pill">Residence <input type="number" id="addResidence" value="0.00" step="0.01"></label>
+        <label class="pill">Meal <input type="number" id="addMeal" value="0.00" step="0.01"></label>
+        <button id="addTermBtn" class="primary">Add</button>
+      </div>
+      <p class="mini">Adds a new row using CAD two‑decimal values. Months: Fall/Winter = 4; Spring/Summer = 2.</p>
+    </section>
+
+    <section class="card" style="grid-column:span 12">
+      <h2 class="title">Invest & Forecast</h2>
+      <div class="toolbar mini" style="justify-content:flex-end">Tip: Adjust inflation & buffer to match market context.</div>
+      <div class="toolbar">
+        <label class="pill">Current Savings <input type="number" id="currentSavings" value="10000.00" step="0.01" min="0"></label>
+        <label class="pill">Instrument <select id="instrument">
+          <option value="0.02">Savings (2%)</option>
+          <option value="0.04">Bonds (4%)</option>
+          <option value="0.06" selected>Balanced (6%)</option>
+          <option value="0.08">Index (8%)</option>
+          <option value="0.12">Aggressive (12%)</option>
+        </select></label>
+        <label class="pill">Years <input type="number" id="projectionYears" value="5" step="1" min="1"></label>
+        <label class="pill">Inflation (est. %) <input type="number" id="inflation" value="2.50" step="0.01" min="0"></label>
+        <label class="pill">Return Buffer (±%) <input type="number" id="buffer" value="2.00" step="0.01" min="0"></label>
+      </div>
+      <canvas id="wealthChart" height="120"></canvas>
+      <p id="advisorMessage" class="meta"></p>
+    </section>
+
+    <!-- Allowance & Spend (Monthly) -->
+    <section class="card" style="grid-column:span 12">
+      <h2 class="title">Allowance & Spend (Monthly)</h2>
+      <p class="meta">Everything in CAD with two decimals. Edit cells to match your records. Data persists locally.</p>
+      <div class="toolbar">
+        <label class="pill">Year <select id="asYear"></select></label>
+        <button id="asRestore" class="ghost">Restore Defaults</button>
+        <button id="asExport" class="ghost">Export JSON</button>
+        <label class="pill">Import <input id="asImport" type="file" accept="application/json"></label>
+      </div>
+      <table id="asTable">
+        <thead><tr><th>Month</th><th>Allowance</th><th>Spend</th><th>Net</th></tr></thead>
+        <tbody></tbody>
+        <tfoot>
+          <tr><td style="text-align:right">Totals</td><td id="asAllowTotal">$0.00</td><td id="asSpendTotal">$0.00</td><td id="asNetTotal">$0.00</td></tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <!-- Diagnostics -->
+    <section class="card" style="grid-column:span 12">
+      <h2 class="title">Diagnostics</h2>
+      <div class="toolbar"><button id="runTests" class="primary">Run Tests</button> <button id="printTests" class="ghost">Print Tests</button></div>
+      <pre id="testOutput" class="meta">Click Run Tests.</pre>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+'use strict';
+(function(){
+  const CAD = (n) => (Number(n) || 0).toLocaleString(undefined, {
+    style: 'currency', currency: 'CAD', minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+  const TWO = (n) => (Number(n) || 0).toFixed(2);
+
+  // ---- Term data (sample; keep your originals here) ----
+  const TERMS = [
+    {key:'F23',label:'Fall 2023',months:4,tuition:8054.64,general:645.00,audit:834.18,residence:2016.00,meal:2688.50},
+    {key:'W24',label:'Winter 2024',months:4,tuition:11089.23,general:50.00,audit:628.06,residence:4284.23,meal:2688.50},
+    {key:'F24',label:'Fall 2024',months:4,tuition:16559.95,general:3071.03,audit:2672.00,residence:5500.00,meal:3375.00},
+    {key:'W25',label:'Winter 2025',months:4,tuition:17544.07,general:3338.05,audit:2672.00,residence:5500.00,meal:3240.00},
+    {key:'SP25',label:'Spring 2025',months:2,tuition:13357.48,general:2497.00,audit:1760.00,residence:6200.00,meal:2120.00},
+    {key:'F25',label:'Fall 2025',months:4,tuition:16846.11,general:3369.22,audit:1173.33,residence:10850.00,meal:2500.00},
+    {key:'W26',label:'Winter 2026',months:4,tuition:16846.11,general:2471.13,audit:1760.00,residence:12400.00,meal:2500.00},
+    {key:'SP26',label:'Spring 2026',months:2,tuition:13886.28,general:2777.26,audit:1800.00,residence:9300.00,meal:2600.00},
+    {key:'SU26',label:'Summer 2026',months:2,tuition:13886.28,general:2777.26,audit:1800.00,residence:9300.00,meal:2600.00},
+    {key:'F26',label:'Fall 2026',months:4,tuition:10414.71,general:0.00,audit:0.00,residence:9300.00,meal:3000.00},
+    {key:'W27',label:'Winter 2027',months:4,tuition:10414.71,general:0.00,audit:0.00,residence:6200.00,meal:3000.00}
+  ];
+  let terms = JSON.parse(localStorage.getItem('mp_terms') || 'null') || JSON.parse(JSON.stringify(TERMS));
+
+  // ---- Elements ----
+  const termSelector = document.getElementById('termSelector');
+  const financeBody = document.querySelector('#financeTable tbody');
+  const grandTotal = document.getElementById('grandTotal');
+  const pieTerm = document.getElementById('pieTerm');
+  const checklist = document.getElementById('termChecklist');
+  const includePreset = document.getElementById('includePreset');
+  const kpiIncome = document.getElementById('kpiIncome');
+  const kpiLiving = document.getElementById('kpiLiving');
+  const kpiLocked = document.getElementById('kpiLocked');
+  const kpiSurplus = document.getElementById('kpiSurplus');
+  const incomeEl = document.getElementById('monthlyIncome');
+  const investEl = document.getElementById('monthlyInvest');
+  const monthYear = document.getElementById('monthYear');
+
+  const recvYear = document.getElementById('recvYear');
+  const recvTableBody = document.querySelector('#recvTable tbody');
+
+  // ---- Populate controls ----
+  function populateTerms(){
+    termSelector.innerHTML = '<option value="all">All Terms</option>';
+    pieTerm.innerHTML = '<option value="ALL">All Terms</option>';
+    terms.forEach((t)=>{
+      const opt = document.createElement('option');
+      opt.value = t.key; opt.textContent = t.label;
+      termSelector.appendChild(opt.cloneNode(true));
+      pieTerm.appendChild(opt.cloneNode(true));
+    });
+  }
+
+  function renderTable(filter){
+    const f = filter || 'all';
+    financeBody.innerHTML = '';
+    let g = 0;
+    terms.forEach((t)=>{
+      if (f !== 'all' && t.key !== f) return;
+      const sum = t.tuition + t.general + t.audit + t.residence + t.meal; g += sum;
+      const tr = document.createElement('tr'); tr.dataset.key = t.key;
+      tr.innerHTML = `
+        <td class="term">${t.label}</td>
+        <td><input class="cell" type="number" step="0.01" value="${TWO(t.tuition)}"></td>
+        <td><input class="cell" type="number" step="0.01" value="${TWO(t.general)}"></td>
+        <td><input class="cell" type="number" step="0.01" value="${TWO(t.audit)}"></td>
+        <td><input class="cell" type="number" step="0.01" value="${TWO(t.residence)}"></td>
+        <td><input class="cell" type="number" step="0.01" value="${TWO(t.meal)}"></td>
+        <td class="total">${TWO(sum)}</td>
+        <td><button type="button" class="chip danger delTerm" data-key="${t.key}" title="Delete term">🗑</button></td>`;
+      financeBody.appendChild(tr);
+    });
+    grandTotal.textContent = TWO(g);
+    localStorage.setItem('mp_terms', JSON.stringify(terms));
+    buildChecklist();
+    updateWhatIf();
+    drawPie();
+    buildMonthly();
+  }
+
+  function buildChecklist(){
+    checklist.innerHTML = '';
+    terms.forEach((t)=>{
+      const id = 'chk_'+t.key; const lab = document.createElement('label'); lab.className = 'pill';
+      lab.innerHTML = `<input type="checkbox" id="${id}" data-key="${t.key}" checked> ${t.label}`;
+      checklist.appendChild(lab);
+    });
+  }
+
+  // ---- Helpers for selection chips ----
+  function setChecks(predicate){
+    [...checklist.querySelectorAll('input[type="checkbox"]')].forEach(cb=>{ cb.checked = predicate(cb.dataset.key); });
+    updateWhatIf();
+  }
+  document.getElementById('chkAll').addEventListener('click',()=> setChecks(()=>true));
+  document.getElementById('chkNone').addEventListener('click',()=> setChecks(()=>false));
+  document.getElementById('chkFall').addEventListener('click',()=> setChecks(k=>k.startsWith('F')));
+  document.getElementById('chkWinter').addEventListener('click',()=> setChecks(k=>k.startsWith('W')));
+  document.getElementById('chkSpring').addEventListener('click',()=> setChecks(k=>k.startsWith('SP')));
+  document.getElementById('chkSummer').addEventListener('click',()=> setChecks(k=>k.startsWith('SU')));
+
+  // ---- Pie chart ----
+  let pie = null;
+  function destroyChart(c){ if (c && typeof c.destroy === 'function'){ c.destroy(); } }
+  function aggregate(){
+    return terms.reduce((a,t)=>{ a[0]+=t.tuition; a[1]+=t.general; a[2]+=t.audit; a[3]+=t.residence; a[4]+=t.meal; return a;},[0,0,0,0,0]);
+  }
+  function drawPie(){
+    const k = pieTerm.value || 'ALL';
+    let data, labelTxt;
+    if(k==='ALL'){ data = aggregate(); labelTxt = 'All Terms'; }
+    else { const t = terms.find((x)=>x.key===k) || terms[0]; data = [t.tuition,t.general,t.audit,t.residence,t.meal]; labelTxt = t.label; }
+    const total = data.reduce((a,b)=>a+b,0) || 1;
+    const labels = ['Tuition','General','Audit','Residence','Meal'];
+    const ctx = document.getElementById('pieCanvas').getContext('2d');
+    destroyChart(pie);
+    pie = new Chart(ctx, { type:'doughnut', data:{labels,datasets:[{data,backgroundColor:['#5562ff','#8a5cf6','#10b981','#ffb366','#ff7a30']}]}, options:{plugins:{legend:{position:'bottom'}, tooltip:{ callbacks:{ label:(c)=>{ const v = c.parsed || 0; const pct = (v/total*100).toFixed(1)+'%'; return `${c.label}: ${CAD(v)} (${pct})`; }}}}} });
+    const pctList = data.map((v,i)=>`${labels[i]} ${(v/total*100).toFixed(1)}%`).join(' • ');
+    document.getElementById('pieMeta').textContent = `${labelTxt} total ${CAD(total)} — ${pctList}`;
+  }
+
+  // ---- What‑If calculations ----
+  function selectedKeys(){
+    const boxes = [...checklist.querySelectorAll('input[type="checkbox"]')];
+    return boxes.filter((c)=>c.checked).map((c)=>c.dataset.key);
+  }
+  function avgLockedTuition(){
+    // Tuition installments only; residence/meal belong to Living bucket
+    let keys;
+    if (includePreset.value === 'all') keys = terms.map((t)=>t.key);
+    else if (includePreset.value === 'current') {
+      const y = Number(monthYear.value);
+      keys = terms.filter((t)=>t.label.endsWith(String(y))).map((t)=>t.key);
+    } else { keys = selectedKeys(); }
+    const sel = terms.filter((t)=>keys.includes(t.key));
+    const totalTuition = sel.reduce((a,t)=> a + t.tuition, 0);
+    const months = sel.reduce((a,t)=> a + Math.min(3, t.months), 0) || 1; // split across max 3
+    return totalTuition / months;
+  }
+
+  function updateWhatIf(){
+    const locked = avgLockedTuition();
+    const income = Number(incomeEl.value) || 0;
+    const monthlyInvest = Number(investEl.value)||0;
+    // Average monthly receivables for the selected year
+    const yearSel = Number(monthYear.value)||new Date().getFullYear();
+    const mr = monthlyReceivableMap();
+    let yearTotal = 0; let months=0;
+    for(const k in mr){ if(k.startsWith(String(yearSel))){ yearTotal += mr[k]; months++; }}
+    const avgRecv = months ? (yearTotal/months) : 0;
+    const maxLivingAvg = Math.max(0, income - monthlyInvest - locked + avgRecv);
+
+    kpiIncome.textContent = CAD(income);
+    kpiLiving.textContent = CAD(maxLivingAvg);
+    kpiLocked.textContent = CAD(locked);
+    kpiSurplus.textContent = CAD(monthlyInvest);
+    kpiSurplus.className = 'value ' + (monthlyInvest>=500 ? 'ok' : (monthlyInvest>0 ? 'warn' : 'bad'));
+
+    document.getElementById('livingAdvice').textContent = `With ${CAD(income)} income, ${CAD(monthlyInvest)} monthly investment, and ${CAD(locked)} tuition avg/mo, average max living for ${yearSel} ≈ ${CAD(maxLivingAvg)} (includes receivables).`;
+    drawForecast(monthlyInvest);
+    buildMonthly();
+  }
+
+  // ---- Receivables dataset (RBC / Wise schedules with deadlines & amounts) ----
+  const receivables = [
+    // Fall 2025
+    {date:'2025-09-11', amount:6738.45, label:'RBC F25 #1'},
+    {date:'2025-10-01', amount:6738.44, label:'RBC F25 #2'},
+    {date:'2025-11-10', amount:6738.44, label:'RBC F25 #3'},
+    {date:'2025-10-31', amount:4841.12, label:'Wise F25 #1'},
+    {date:'2025-12-01', amount:4841.11, label:'Wise F25 #2'},
+    {date:'2025-12-31', amount:4841.10, label:'Wise F25 #3'},
+    // Winter 2026 (1)
+    {date:'2026-01-09', amount:6439.08, label:'RBC W26(1) #1'},
+    {date:'2026-02-13', amount:6439.08, label:'RBC W26(1) #2'},
+    {date:'2026-03-13', amount:6439.08, label:'RBC W26(1) #3'},
+    {date:'2026-04-03', amount:5553.35, label:'Wise W26(1) #1'},
+    {date:'2026-05-01', amount:5553.33, label:'Wise W26(1) #2'},
+    {date:'2026-06-07', amount:5553.33, label:'Wise W26(1) #3'},
+    // Spring 2026
+    {date:'2026-06-30', amount:5554.52, label:'RBC Sp26 #1'},
+    {date:'2026-07-28', amount:5554.51, label:'RBC Sp26 #2'},
+    {date:'2026-08-18', amount:5554.51, label:'RBC Sp26 #3'},
+    {date:'2026-09-01', amount:4566.67, label:'Wise Sp26 #1'},
+    {date:'2026-10-01', amount:4566.67, label:'Wise Sp26 #2'},
+    {date:'2026-11-01', amount:4566.66, label:'Wise Sp26 #3'},
+    // Summer 2026
+    {date:'2026-11-30', amount:5554.52, label:'RBC Su26 #1'},
+    {date:'2026-12-31', amount:5554.51, label:'RBC Su26 #2'},
+    {date:'2027-01-26', amount:5554.51, label:'RBC Su26 #3'},
+    {date:'2027-02-26', amount:4566.67, label:'Wise Su26 #1'},
+    {date:'2027-03-25', amount:4566.67, label:'Wise Su26 #2'},
+    {date:'2027-04-27', amount:4566.66, label:'Wise Su26 #3'},
+    // Fall 2026
+    {date:'2027-05-15', amount:3471.57, label:'RBC F26 #1'},
+    {date:'2027-06-15', amount:3471.57, label:'RBC F26 #2'},
+    {date:'2027-07-15', amount:3471.57, label:'RBC F26 #3'},
+    {date:'2027-06-01', amount:4100.00, label:'Wise F26 #1'},
+    {date:'2027-07-01', amount:4100.00, label:'Wise F26 #2'},
+    {date:'2027-08-01', amount:4100.00, label:'Wise F26 #3'},
+    // Winter 2026 (2)
+    {date:'2027-08-23', amount:3471.57, label:'RBC W26(2) #1'},
+    {date:'2027-09-12', amount:3471.57, label:'RBC W26(2) #2'},
+    {date:'2027-10-01', amount:3471.57, label:'RBC W26(2) #3'},
+    {date:'2027-11-05', amount:3066.67, label:'Wise W26(2) #1'},
+    {date:'2027-11-30', amount:3066.67, label:'Wise W26(2) #2'},
+    {date:'2027-12-23', amount:3066.66, label:'Wise W26(2) #3'}
+  ];
+
+  function ymd(s){ const d = new Date(s+'T00:00:00'); return {y:d.getFullYear(), m:d.toLocaleString('en-US',{month:'short'})}; }
+
+  // ---- Receivables UI ----
+  function populateRecvYears(){
+    const years = [...new Set(receivables.map(r=> (new Date(r.date)).getFullYear()))].sort((a,b)=>a-b);
+    recvYear.innerHTML = years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  }
+  function renderReceivables(year){
+    recvTableBody.innerHTML = '';
+    const rows = receivables.filter(r=> !year || (new Date(r.date)).getFullYear()===year);
+    rows.sort((a,b)=> new Date(a.date)-new Date(b.date));
+    rows.forEach(r=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${r.date}</td><td>${r.label}</td><td>${CAD(r.amount)}</td>`;
+      recvTableBody.appendChild(tr);
+    });
+  }
+
+  // ---- Timeline Sep 2023 → Apr 2027 ----
+  const timeline = [];
+  (function buildTimeline(){
+    const start = new Date(2023,8,1); // Sep 2023
+    const end = new Date(2027,3,1);   // Apr 2027
+    for(let d=new Date(start); d<=end; d.setMonth(d.getMonth()+1)){
+      timeline.push({y:d.getFullYear(), m:d.toLocaleString('en-US',{month:'short'})});
+    }
+    const years = [...new Set(timeline.map((x)=>x.y))];
+    years.forEach((y)=>{ const o = document.createElement('option'); o.value=y; o.textContent=y; monthYear.appendChild(o); });
+    monthYear.value = years[0];
+  })();
+
+  function monthlyReceivableMap(){
+    // sums *all* receivables per calendar month → used by Monthly View
+    const map = {};
+    receivables.forEach(r=>{
+      const d = ymd(r.date); const key = `${d.y}-${d.m}`;
+      map[key] = (map[key]||0) + Number(r.amount||0);
+    });
+    return map;
+  }
+
+  function buildMonthly(){
+    const mr = monthlyReceivableMap();
+    const income = Number(incomeEl.value)||0;
+    const monthlyInvest = Number(investEl.value)||0;
+    const locked = avgLockedTuition();
+    const yearSel = Number(monthYear.value);
+    const tbody = document.querySelector('#monthlyTable tbody');
+    tbody.innerHTML = '';
+    timeline.filter((x)=>x.y===yearSel).forEach((x)=>{
+      const key = `${x.y}-${x.m}`; const recv = mr[key]||0;             // ← RBC+Wise summed per month
+      const living = Math.max(0, income - monthlyInvest - locked + recv); // ← Living as leftover (max)
+      const surplus = income - living - monthlyInvest - locked + recv;    // ← 0 unless deficit
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${x.m}</td><td>${CAD(income)}</td><td>${CAD(living)}</td><td>${CAD(recv)}</td><td class="${surplus>=0?'ok':'bad'}">${CAD(surplus)}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ---- Forecast (real return = nominal − inflation) + scenarios ----
+  let line = null;
+  function drawForecast(monthlyContribution){
+    const start = Number(document.getElementById('currentSavings').value)||0;
+    const years = parseInt(document.getElementById('projectionYears').value||'0',10);
+    const baseRate = parseFloat(document.getElementById('instrument').value)||0.06;
+    const inflation = (Number(document.getElementById('inflation').value)||0)/100;
+    const buffer = (Number(document.getElementById('buffer').value)||0)/100;
+    const realLow = (baseRate-buffer) - inflation;
+    const realMid = baseRate - inflation;
+    const realHigh = (baseRate+buffer) - inflation;
+    const build = (r)=>{
+      const labels = []; let amt = start; const arr=[];
+      for(let y=0;y<=years;y++){ labels.push('Y'+y); arr.push(TWO(amt)); amt = (amt + monthlyContribution*12)*(1+Math.max(-0.99,r)); }
+      return {labels,arr};
+    };
+    const low = build(realLow), mid = build(realMid), high = build(realHigh);
+    const ctx = document.getElementById('wealthChart').getContext('2d');
+    if(line && typeof line.destroy==='function'){ line.destroy(); }
+    line = new Chart(ctx, { type:'line', data:{ labels:mid.labels, datasets:[
+      { label:'Worst', data:low.arr, borderColor:'#ef4444', fill:false, tension:.25 },
+      { label:'Realistic', data:mid.arr, borderColor:'#5562ff', backgroundColor:'rgba(85,98,255,.12)', fill:true, tension:.25 },
+      { label:'Best', data:high.arr, borderColor:'#10b981', fill:false, tension:.25 }
+    ]}, options:{ plugins:{ legend:{ position:'bottom' } }, scales:{ y:{ ticks:{ callback:(v)=>CAD(v) } } } } });
+    document.getElementById('advisorMessage').innerHTML = `Scenarios use nominal ${(baseRate*100).toFixed(1)}% ± buffer ${(buffer*100).toFixed(1)}% and inflation ${(inflation*100).toFixed(1)}%.`;
+  }
+
+  function setScenarioActive(id,label){
+    ['scWorst','scReal','scBest'].forEach(x=>{
+      const b=document.getElementById(x); if(!b) return; b.classList.toggle('active', x===id);
+    });
+    const note = document.getElementById('scenarioNote');
+    if(note){ note.innerHTML = `Applied scenario: <b>${label}</b>.`; }
+  }
+
+  // Scenario buttons
+  document.getElementById('scWorst').addEventListener('click',()=>{
+    document.getElementById('instrument').value = '0.02';
+    document.getElementById('inflation').value = '4.00';
+    document.getElementById('buffer').value = '2.00';
+    setScenarioActive('scWorst','Worst');
+    updateWhatIf();
+  });
+  document.getElementById('scReal').addEventListener('click',()=>{
+    document.getElementById('instrument').value = '0.06';
+    document.getElementById('inflation').value = '2.50';
+    document.getElementById('buffer').value = '2.00';
+    setScenarioActive('scReal','Realistic');
+    updateWhatIf();
+  });
+  document.getElementById('scBest').addEventListener('click',()=>{
+    document.getElementById('instrument').value = '0.12';
+    document.getElementById('inflation').value = '2.00';
+    document.getElementById('buffer').value = '0.00';
+    setScenarioActive('scBest','Best');
+    updateWhatIf();
+  });
+
+  // ---- Events ----
+  document.addEventListener('input',(e)=>{
+    if(e.target.closest('#financeTable')){
+      const tr = e.target.closest('tr');
+      const inputs = [...tr.querySelectorAll('input.cell')].map((i)=>Number(i.value)||0);
+      const t = terms.find((x)=>x.key===tr.dataset.key);
+      if(t){
+        [t.tuition,t.general,t.audit,t.residence,t.meal] = inputs;
+        tr.querySelector('.total').textContent = TWO(inputs.reduce((a,b)=>a+b,0));
+        const totals = [...document.querySelectorAll('#financeTable .total')].reduce((a,td)=>a+Number(td.textContent),0);
+        grandTotal.textContent = TWO(totals);
+        drawPie(); updateWhatIf();
+      }
+    }
+    if(['monthlyIncome','inflation','buffer','currentSavings','projectionYears','instrument','monthlyInvest'].includes(e.target.id)){
+      updateWhatIf();
+    }
+    if(e.target.id==='pieTerm'){ drawPie(); }
+    if(e.target.id==='monthYear'){ buildMonthly(); updateWhatIf(); }
+    if(e.target.id==='includePreset'){ updateWhatIf(); }
+    if(e.target.id==='recvYear'){ const y = Number(recvYear.value)||null; renderReceivables(y); }
+  });
+
+  // Row actions (delete)
+  financeBody.addEventListener('click',(e)=>{
+    const btn = e.target.closest('.delTerm'); if(!btn) return; const key = btn.dataset.key;
+    if(confirm('Delete '+ key +'?')){
+      terms = terms.filter(t=>t.key!==key);
+      localStorage.setItem('mp_terms',JSON.stringify(terms));
+      populateTerms(); renderTable('all');
+    }
+  });
+
+  // ---- Export / Import (terms) ----
+  function termsToCSV(){
+    const h = ['Key','Label','Months','Tuition','General','Audit','Residence','Meal','Total'];
+    const rows = terms.map(t=>[t.key,t.label,t.months,t.tuition,t.general,t.audit,t.residence,t.meal,(t.tuition+t.general+t.audit+t.residence+t.meal)]);
+    return [h].concat(rows).map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  }
+  function download(name, mime, content){
+    const blob = new Blob([content],{type:mime});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+  }
+
+  document.getElementById('downloadJSON').addEventListener('click',()=>{
+    download('terms_cad.json','application/json',JSON.stringify(terms,null,2));
+  });
+  document.getElementById('downloadCSV').addEventListener('click',()=>{
+    download('terms_cad.csv','text/csv',termsToCSV());
+  });
+  document.getElementById('downloadDOC').addEventListener('click',()=>{
+    const table = document.getElementById('financeTable').outerHTML;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Terms</title></head><body><h1>Term Data (CAD)</h1>${table}</body></html>`;
+    download('terms_cad.doc','application/msword',html);
+  });
+  document.getElementById('printPDF').addEventListener('click',()=>{ window.print(); });
+
+  document.getElementById('importJSON').addEventListener('change',(e)=>{
+    const f = e.target.files[0]; if(!f) return; const r = new FileReader();
+    r.onload = () => { try{ const data = JSON.parse(r.result); if(Array.isArray(data)){ terms = data; localStorage.setItem('mp_terms',JSON.stringify(terms)); populateTerms(); renderTable('all'); } } catch(err){ alert('Invalid JSON'); } };
+    r.readAsText(f);
+  });
+  document.getElementById('importCSV').addEventListener('change',(e)=>{
+    const f = e.target.files[0]; if(!f) return; const r = new FileReader();
+    r.onload = () => {
+      try{
+        const lines = r.result.trim().split(/\r?\n/); lines.shift();
+        const parsed = lines.map(line=>{
+          const cells = line.split(',').map(s=>s.replace(/^"|"$/g,'').replace(/""/g,'"'));
+          return { key:cells[0], label:cells[1], months:+cells[2]||4, tuition:+cells[3]||0, general:+cells[4]||0, audit:+cells[5]||0, residence:+cells[6]||0, meal:+cells[7]||0 };
+        }).filter(x=>x && x.key);
+        if(parsed.length){ terms = parsed; localStorage.setItem('mp_terms',JSON.stringify(terms)); populateTerms(); renderTable('all'); }
+      }catch(err){ alert('Invalid CSV'); }
+    };
+    r.readAsText(f);
+  });
+
+  document.getElementById('resetData').addEventListener('click',()=>{ populateTerms(); renderTable(termSelector.value||'all'); });
+  document.getElementById('restoreDefaults').addEventListener('click',()=>{
+    terms = JSON.parse(JSON.stringify(TERMS)); localStorage.setItem('mp_terms',JSON.stringify(terms)); populateTerms(); renderTable('all');
+  });
+
+  // ---- Allowance & Spend dataset ----
+  const AS_DEFAULT = {
+    2023:{ allowance:[0,0,0,0,0,0,0,0,1458.30,861.47,4100.09,1800.00], spend:[0,0,0,0,0,0,0,0,1620.20,1258.11,1656.90,2756.87] },
+    2024:{ allowance:[0,0,0,0,0,0,0,0,0,0,0,0], spend:[0,0,0,0,0,0,0,0,0,0,0,0] },
+    2025:{ allowance:[0,0,0,0,0,0,0,0,0,0,0,0], spend:[0,0,0,0,0,0,0,0,0,0,0,0] }
+  };
+  let AS = JSON.parse(localStorage.getItem('mp_as') || 'null') || JSON.parse(JSON.stringify(AS_DEFAULT));
+
+  const asYear = document.getElementById('asYear');
+  const asTBody = document.querySelector('#asTable tbody');
+  const asAllowTotal = document.getElementById('asAllowTotal');
+  const asSpendTotal = document.getElementById('asSpendTotal');
+  const asNetTotal = document.getElementById('asNetTotal');
+
+  function populateASYears(){
+    const years = [2023,2024,2025,2026,2027];
+    asYear.innerHTML = '';
+    years.forEach((y)=>{ const o = document.createElement('option'); o.value = y; o.textContent = y; asYear.appendChild(o); });
+    asYear.value = years[0];
+  }
+  function renderAS(){
+    const y = asYear.value;
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const row = (i,mon) => `<tr data-i="${i}"><td>${mon}</td><td><input class="cell" type="number" step="0.01" value="${(Number(AS[y].allowance[i])||0).toFixed(2)}"></td><td><input class="cell" type="number" step="0.01" value="${(Number(AS[y].spend[i])||0).toFixed(2)}"></td><td class="asNet">${(Number(AS[y].allowance[i])-(Number(AS[y].spend[i]))).toLocaleString(undefined,{style:'currency',currency:'CAD',minimumFractionDigits:2})}</td></tr>`;
+    asTBody.innerHTML = months.map((m,i)=>row(i,m)).join('');
+    updateASFoot();
+  }
+  function updateASFoot(){
+    const y = asYear.value;
+    const a = AS[y].allowance.reduce((s,v)=>s+(+v||0),0);
+    const b = AS[y].spend.reduce((s,v)=>s+(+v||0),0);
+    asAllowTotal.textContent = a.toLocaleString(undefined,{style:'currency',currency:'CAD',minimumFractionDigits:2});
+    asSpendTotal.textContent = b.toLocaleString(undefined,{style:'currency',currency:'CAD',minimumFractionDigits:2});
+    asNetTotal.textContent = (a-b).toLocaleString(undefined,{style:'currency',currency:'CAD',minimumFractionDigits:2});
+  }
+
+  asYear.addEventListener('change',renderAS);
+  document.getElementById('asRestore').addEventListener('click',()=>{
+    AS = JSON.parse(JSON.stringify(AS_DEFAULT));
+    localStorage.setItem('mp_as',JSON.stringify(AS));
+    renderAS();
+  });
+  document.getElementById('asExport').addEventListener('click',()=>{
+    const blob = new Blob([JSON.stringify(AS,null,2)],{type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'allowance_spend.json'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  document.getElementById('asImport').addEventListener('change',(e)=>{
+    const f = e.target.files[0]; if(!f) return; const r = new FileReader();
+    r.onload = () => { try{ const data = JSON.parse(r.result); if(data && data['2023']){ AS = data; localStorage.setItem('mp_as',JSON.stringify(AS)); renderAS(); } } catch(err){ alert('Invalid JSON'); } };
+    r.readAsText(f);
+  });
+  asTBody.addEventListener('input',(e)=>{
+    const tr = e.target.closest('tr'); if(!tr) return; const i = +tr.dataset.i; const y = asYear.value; const cells = tr.querySelectorAll('input');
+    AS[y].allowance[i] = +cells[0].value || 0; AS[y].spend[i] = +cells[1].value || 0;
+    tr.querySelector('.asNet').textContent = (AS[y].allowance[i]-AS[y].spend[i]).toLocaleString(undefined,{style:'currency',currency:'CAD',minimumFractionDigits:2});
+    localStorage.setItem('mp_as',JSON.stringify(AS));
+    updateASFoot();
+  });
+
+  // ---- Diagnostics ----
+  document.getElementById('runTests').addEventListener('click',()=>{
+    const f25 = terms.find((t)=>t.key==='F25'); const w26 = terms.find((t)=>t.key==='W26');
+    const t1 = (f25.tuition+f25.general+f25.audit+f25.residence+f25.meal).toFixed(2);
+    const t2 = (w26.tuition+w26.general+w26.audit+w26.residence+w26.meal).toFixed(2);
+    const lines = [
+      `${t1==='34738.66'?'✅':'❌'} F25 total = 34,738.66 (got ${t1})`,
+      `${t2==='35977.24'?'✅':'❌'} W26 total = 35,977.24 (got ${t2})`,
+      `${Number(document.getElementById('monthlyIncome').value)===1649? '✅':'❌'} Monthly Income default = 1,649.00`,
+      `${Number(document.getElementById('monthlyInvest').value)===300? '✅':'❌'} Monthly Investment default = 300.00`,
+      `${document.querySelector('h2.title').textContent.includes('Money to be received')? '✅':'❌'} Receivables section present`,
+    ];
+    document.getElementById('testOutput').textContent = lines.join('\n');
+  });
+  document.getElementById('printTests').addEventListener('click',()=>{ window.print(); });
+
+  // ---- Init ----
+  function initYears(){
+    const years = [2025,2026,2027];
+    recvYear.innerHTML = years.map(y=>`<option value="${y}">${y}</option>`).join('');
+    recvYear.value = 2025;
+    const my = [2025,2026,2027];
+    my.forEach((y)=>{ const o = document.createElement('option'); o.value=y; o.textContent=y; monthYear.appendChild(o); });
+    monthYear.value = 2025;
+  }
+
+  (function init(){
+    populateTerms(); renderTable('all');
+    populateASYears(); renderAS();
+    populateRecvYears(); renderReceivables(2025);
+    initYears();
+    // default scenario active
+    setScenarioActive('scReal','Realistic');
+  })();
+})();
+</script>
+</body>
+</html>
